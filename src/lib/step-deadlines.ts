@@ -8,6 +8,7 @@ import { z } from "zod";
 import { editorialMailHtml, escapeHtml } from "./mail-layout";
 import { spaceLabel } from "./editorial-spaces";
 import { buildStepReminder, reminderArticleSchema, reminderConfigSchema } from "./step-reminders";
+import { rewriteSubject } from "./rewrite-mail";
 
 export const STEP_DEADLINE_NOTICE_DAYS = 0;
 const ISO = /^\d{4}-\d{2}-\d{2}$/;
@@ -93,7 +94,7 @@ export function buildStepDeadlineMail(opts: {
   const introHtml =
     `Bonjour,<br><br><strong>Deadline ${escapeHtml(when)}</strong> : l’étape « <strong>${escapeHtml(r.label)}</strong> » ` +
     `de cet article est à valider pour le <strong>${escapeHtml(date)}</strong>.<br><br>${capital(action)}`;
-  const subject = `Deadline ${when} · ${r.label} : « ${article.title} »`;
+  const subject = rewriteSubject(`Deadline ${when} · ${r.label} : « ${article.title} »`, article.type);
   const text = [
     "Bonjour,",
     "",
