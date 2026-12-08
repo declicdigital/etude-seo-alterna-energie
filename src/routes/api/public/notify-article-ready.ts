@@ -25,6 +25,8 @@ const BodySchema = z.object({
   /** Deadline de l'étape suivante (automatique ou posée par Geoffrey), affichée dans le mail. */
   stepDeadline: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional(),
   docx: z.string().max(1000).optional(),
+  /** Réécriture : l'étape Image a été validée en gardant l'image existante (lu dans l'article enregistré). */
+  existingImage: z.boolean().optional(),
 });
 
 const GATEWAY_URL = "https://connector-gateway.lovable.dev/brevo";
@@ -38,13 +40,13 @@ function buildHtml(p: z.infer<typeof BodySchema>): string {
   const introHtml = p.kind === "image"
   ? `Bonjour ${DIGICOM_TEAM_NAME},<br><br>L'article a été rédigé${p.cible === 'Professionnel' && !p.space ? ' et relu par l’expert métier' : ''}. Merci de <strong>trouver une image</strong>, de l'<strong>ajouter</strong> dans la carte et de valider l'étape <strong>Image</strong>.`
   : p.kind === "relecture"
-  ? `Bonjour,<br><br>L'article a été rédigé et son image a été ajoutée. Merci de <strong>relire l'article</strong> et de valider l'étape <strong>Relecture</strong>.`
+  ? `Bonjour,<br><br>${p.existingImage ? "L'article a été réécrit et garde son image actuelle (aucune nouvelle image)." : "L'article a été rédigé et son image a été ajoutée."} Merci de <strong>relire l'article</strong> et de valider l'étape <strong>Relecture</strong>.`
   : p.kind === "integration"
    ? (p.space === "planete"
      ? `Bonjour ${DIGICOM_TEAM_NAME},<br><br>L'article ci-dessous a été <strong>rédigé</strong>. Il est prêt à être <strong>intégré dans le site</strong>.`
      : p.space === "strategie" && p.type === "Réécriture"
      ? `Bonjour,<br><br>La <strong>réécriture est terminée</strong>. L'article ci-dessous est prêt à être <strong>intégré dans le site</strong>.`
-     : `Bonjour,<br><br>L'article ci-dessous est prêt : la <strong>relecture est faite</strong> et <strong>l'image est validée</strong> (visible dans la carte de l'article). Il ne vous reste plus qu'à <strong>l'intégrer dans le site</strong>.`)
+     : `Bonjour,<br><br>L'article ci-dessous est prêt : la <strong>relecture est faite</strong> et ${p.existingImage ? "<strong>l'image actuelle de l'article est conservée</strong> (réécriture, aucune nouvelle image)" : "<strong>l'image est validée</strong> (visible dans la carte de l'article)"}. Il ne vous reste plus qu'à <strong>l'intégrer dans le site</strong>.`)
   : p.kind === "published"
   ? `Bonjour ${DIGICOM_TEAM_NAME},<br><br>L'article ci-dessous a été <strong>intégré dans le site</strong> : toutes les étapes sont terminées et il a été ajouté au blog.`
   : `Un nouvel article est <strong>prêt à être rédigé</strong> : la ligne « À rédiger » a été enregistrée et l'article a été créé dans le suivi.`;
@@ -91,7 +93,7 @@ export const Route = createFileRoute("/api/public/notify-article-ready")({
             .eq("key", `${spacePrefix(payload.space)}article:${payload.articleId}`).maybeSingle();
           if (readError || !saved) return Response.json({ error: "article_unavailable" }, { status: 409 });
           try {
-            const a = JSON.parse(saved.value) as Record<string, unknown> & { steps?: { key: string; assignee?: string; deadline?: string }[] };
+            const a = JSON.parse(saved.value) as Record<string, unknown> & { steps?: { key: string; assignee?: string; deadline?: string; status?: string; existingImage?: unknown }[] };
             const str = (v: unknown, max: number) => (typeof v === "string" ? v.slice(0, max) : "");
             const red = a.steps?.find((st) => st.key === "redaction");
             const nextStep = a.steps?.find((st) => st.key === payload.stepKey);
@@ -102,6 +104,7 @@ export const Route = createFileRoute("/api/public/notify-article-ready")({
               sujet: str(a["subject"], 300), h1: str(a["title"], 300), editrice: str(red?.assignee, 120),
               cible: str(a["audience"], 60), categorie: str(a["category"], 120), energie: str(a["energy"], 120),
               deadline: str(a["deadline"], 40), docx: str(a["docxLink"], 1000),
+              existingImage: a.steps?.some((st) => st.key === "image" && st.status === "done" && !!st.existingImage) ?? false,
               stepDeadline: payload.kind === "integration" ? savedIntegrationDeadline(saved.value) : nd,
             };
             if (payload.kind === "integration") payload = { ...payload, deadline: undefined };
@@ -165,7 +168,7 @@ export const Route = createFileRoute("/api/public/notify-article-ready")({
         ].filter((l): l is string => l !== null).join("\r\n") : isRel ? [
           "Bonjour,",
           "",
-          "L'article a été rédigé et son image a été ajoutée.",
+          payload.existingImage ? "L'article a été réécrit et garde son image actuelle (aucune nouvelle image)." : "L'article a été rédigé et son image a été ajoutée.",
           "Merci de relire l'article et de valider l'étape Relecture dans la carte.",
           "",
           `Nom de l'article (H1) : ${payload.h1}`,
@@ -176,7 +179,7 @@ export const Route = createFileRoute("/api/public/notify-article-ready")({
         ].filter((l): l is string => l !== null).join("\r\n") : isInt ? [
           "Bonjour,",
           "",
-          payload.space === "planete" ? "L'article ci-dessous a été rédigé. Il est prêt à être intégré dans le site." : payload.space === "strategie" && payload.type === "Réécriture" ? "La réécriture est terminée. L'article ci-dessous est prêt à être intégré dans le site." : "L'article ci-dessous est prêt : la relecture est faite et l'image est validée (visible dans la carte de l'article).",
+          payload.space === "planete" ? "L'article ci-dessous a été rédigé. Il est prêt à être intégré dans le site." : payload.space === "strategie" && payload.type === "Réécriture" ? "La réécriture est terminée. L'article ci-dessous est prêt à être intégré dans le site." : payload.existingImage ? "L'article ci-dessous est prêt : la relecture est faite et l'image actuelle de l'article est conservée (réécriture, aucune nouvelle image)." : "L'article ci-dessous est prêt : la relecture est faite et l'image est validée (visible dans la carte de l'article).",
           "Il ne vous reste plus qu'à l'intégrer dans le site.",
           "",
           `Nom de l'article (H1) : ${payload.h1}`,
