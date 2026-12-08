@@ -4,6 +4,7 @@ import { EDITORIAL_SPACES } from "./editorial-spaces";
 import { escapeHtml } from "./mail-layout";
 import { notificationCta, notificationDeadline, notificationRecipients } from "./article-notification";
 import { DIGICOM_TEAM_EMAIL, DIGICOM_TEAM_NAME, isPilot } from "./digicom-team";
+import { isRewriteArticle, REWRITE_NOTE_HTML, REWRITE_NOTE_TEXT, rewriteSubject } from "./rewrite-mail";
 
 /** @deprecated Destinataire équipe : utiliser DIGICOM_TEAM_EMAIL. */
 export const GEOFFREY_EMAIL = DIGICOM_TEAM_EMAIL;
@@ -66,6 +67,7 @@ export function buildStepReminder(
     : input.stepKey === "brief" ? "Rappel : le brief de cet article reste à compléter. Merci de compléter les informations et de valider cette étape dans la carte."
     : `Rappel : cet article attend votre intervention à l’étape « ${label} ». Merci de compléter et de valider cette étape dans la carte.`;
   const b = (t: string) => `<strong>${escapeHtml(t)}</strong>`;
+  const rewrite = isRewriteArticle(article.type);
   const introHtml = `Bonjour,<br><br>` + (input.stepKey === "image"
     ? `${b("Rappel")} : cet article a été rédigé. Merci de ${b("trouver une image")}, de l’${b("ajouter")} dans la carte et de valider l’étape ${b("Image")}.`
     : review ? `${b("Rappel")} : cet article a été rédigé et son image a été ajoutée. Merci de ${b("relire l’article")} et de valider l’étape ${b("Relecture")} dans la carte.`
@@ -73,9 +75,11 @@ export function buildStepReminder(
     : input.stepKey === "expert" ? `${b("Rappel")} : cet article a été rédigé et attend votre ${b("relecture métier")}. Merci de le relire et de valider cette étape dans la carte.`
     : input.stepKey === "integration" ? `${b("Rappel")} : cet article attend son ${b("intégration dans le site")}. Merci de l’intégrer, de renseigner le ${b("lien publié")} et de valider cette étape dans la carte.`
     : input.stepKey === "brief" ? `${b("Rappel")} : le ${b("brief")} de cet article reste à compléter. Merci de compléter les informations et de valider cette étape dans la carte.`
-    : `${b("Rappel")} : cet article attend votre intervention à l’étape « ${b(label)} ». Merci de compléter et de valider cette étape dans la carte.`);
+    : `${b("Rappel")} : cet article attend votre intervention à l’étape « ${b(label)} ». Merci de compléter et de valider cette étape dans la carte.`)
+    + (rewrite ? REWRITE_NOTE_HTML : "");
   return {
-    recipients, label, message, introHtml, subject: `Rappel · ${label} : « ${article.title} »`,
+    recipients, label, message: rewrite ? `${message} ${REWRITE_NOTE_TEXT}` : message, introHtml,
+    subject: rewriteSubject(`Rappel · ${label} : « ${article.title} »`, article.type),
     cta: notificationCta(kind),
     url: editorialLink(input.articleId, input.stepKey, kind === "image" ? "images" : undefined, false, input.space, article.title),
     deadline: notificationDeadline(step.deadline || (input.stepKey === "integration" ? undefined : article.deadline), kind, recipients),

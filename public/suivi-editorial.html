@@ -657,6 +657,7 @@ button{ font-family: inherit; cursor:pointer; }
 .slot-remove:hover{ border-color:var(--ink); }
 .attach-image-label.slot-locked{ cursor: default; }
 .slot-note{ font-size:0.75rem; color:#92400e; background:#fef3c7; border-radius:6px; padding:4px 8px; max-width:100%; text-align:left; white-space:pre-wrap; }
+.rewrite-pill{ display:inline-flex; align-items:center; padding:2px 10px; border-radius:999px; background:#fef3c7; color:#92400e; font-size:0.75rem; font-weight:600; white-space:nowrap; }
 .existing-image{ display:flex; flex-wrap:wrap; align-items:center; gap:8px; margin:0 0 12px; padding:12px 14px; border:1.5px dashed var(--line); border-radius:8px; background:var(--card); }
 .existing-image .existing-image-title{ flex-basis:100%; font-weight:600; }
 .existing-image .existing-image-title small{ font-weight:400; color:var(--ink-60); }
@@ -1894,7 +1895,7 @@ function renderArticleCard(article){
 
       <div class="article-head">
         <button class="collapse-btn" data-action="toggle-collapse" data-article-id="${article.id}" title="${isCollapsed ? 'Déplier' : 'Réduire'}" aria-label="${isCollapsed ? 'Déplier' : 'Réduire'}">${isCollapsed ? '▸' : '▾'}</button>
-        ${audPill}${statusPill}
+        ${audPill}${article.type === 'Réécriture' ? '<span class="rewrite-pill" title="Réécriture d\'un article déjà en ligne : le degré d\'attention n\'est pas le même qu\'une création">✏️ Réécriture</span>' : ''}${statusPill}
         <input class="title-input" data-action="edit-title" data-article-id="${article.id}" value="${escapeAttr(article.title)}" placeholder="Titre de l'article">
         <div class="article-meta">
           ${article.blogRowId ? `<span class="blog-badge">${STRAT ? 'Ajouté aux contenus' : 'Ajouté au blog'}</span>` : ''}${article.mainBlogRowId ? `<span class="blog-badge">Ajouté au blog</span>` : ''}
@@ -1905,6 +1906,7 @@ function renderArticleCard(article){
       </div>
       <div class="article-body">
         <div class="links-row">
+          ${!STRAT ? `<div class="link-field"><span class="link-tag">Type</span><select data-action="pick-type" data-article-id="${article.id}" style="border:0;background:transparent;font:inherit" aria-label="Création ou réécriture"><option value="">—</option>${['Création','Réécriture'].map(o=>`<option ${article.type===o?'selected':''}>${o}</option>`).join('')}</select></div>` : ''}
           ${STRAT ? `<div class="link-field"><span class="link-tag">Type</span><select data-action="pick-type" data-article-id="${article.id}" style="border:0;background:transparent;font:inherit"><option value="">—</option>${['Réécriture','Création'].map(o=>`<option ${article.type===o?'selected':''}>${o}</option>`).join('')}</select></div><div class="link-field"><span class="link-tag">Catégorie</span><select data-action="pick-dest" data-article-id="${article.id}" style="border:0;background:transparent;font:inherit"><option value="">—</option>${DESTS.map(o=>`<option ${article.dest===o?'selected':''}>${o}</option>`).join('')}</select></div>` : ''}
           ${PLANETE ? `<div class="link-field"><span class="link-tag">Catégorie</span><select data-action="pick-blog-cat" data-article-id="${article.id}" style="border:0;background:transparent;font:inherit"><option value="">— Choisir —</option>${PLANETE_CATEGORIES.map(o=>`<option ${article.category===o?'selected':''}>${escapeHtml(o)}</option>`).join('')}</select></div><div class="link-field"><span class="link-tag">Sous-catégorie</span>${subcatSelectHtml(`data-action="pick-subcat" data-article-id="${article.id}" style="border:0;background:transparent;font:inherit"`, article.category, article.subcategory)}</div>` : ''}
           ${STRAT && article.dest === 'Blog' ? `<div class="link-field"><span class="link-tag">Catégorie du blog</span><select data-action="pick-blog-cat" data-article-id="${article.id}" style="border:0;background:transparent;font:inherit"><option value="">— Choisir —</option>${categoriesFor(article.audience || 'Particulier').map(o=>`<option ${article.category===o?'selected':''}>${escapeHtml(o)}</option>`).join('')}</select></div>` : ''}
@@ -2396,11 +2398,14 @@ document.getElementById('articlesContainer').addEventListener('click', async (e)
     const linkInput = box && box.querySelector('.existing-image-link');
     const link = ((linkInput && linkInput.value) || '').trim().slice(0, 1000);
     step.existingImage = { link: link ? normalizeUrl(link) : '', by: currentUserName(), at: new Date().toISOString() };
+    // Garder l'image existante = article en réécriture (mentionné dans les mails), sauf type déjà choisi.
+    const typeBefore = article.type;
+    if(!article.type && !STRAT) article.type = 'Réécriture';
     validating = true;
     try{ await validateStepClick(existingBtn); }
     finally{ validating = false; validateCooldownUntil = Date.now() + 1200; }
     // Validation refusée (étapes précédentes en attente) : on n'enregistre pas le choix.
-    if(step.status !== 'done'){ delete step.existingImage; renderArticles(); }
+    if(step.status !== 'done'){ delete step.existingImage; article.type = typeBefore; renderArticles(); }
     return;
   }
 

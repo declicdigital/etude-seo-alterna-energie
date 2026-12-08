@@ -8,6 +8,7 @@ import { frDate } from "@/lib/step-deadlines";
 import { editorialMailHtml } from "@/lib/mail-layout";
 import { EDITORIAL_SPACES, spaceLabel, spacePrefix } from "@/lib/editorial-spaces";
 import { brevoRecipients, DIGICOM_TEAM_EMAIL, DIGICOM_TEAM_NAME } from "@/lib/digicom-team";
+import { isRewriteArticle, REWRITE_NOTE_HTML, REWRITE_NOTE_TEXT, rewriteSubject } from "@/lib/rewrite-mail";
 const BodySchema = z.object({
   space: z.enum(EDITORIAL_SPACES).optional(),
   type: z.enum(["Réécriture", "Création"]).optional(),
@@ -51,10 +52,12 @@ function buildHtml(p: z.infer<typeof BodySchema>): string {
   ? `Bonjour ${DIGICOM_TEAM_NAME},<br><br>L'article ci-dessous a été <strong>intégré dans le site</strong> : toutes les étapes sont terminées et il a été ajouté au blog.`
   : `Un nouvel article est <strong>prêt à être rédigé</strong> : la ligne « À rédiger » a été enregistrée et l'article a été créé dans le suivi.`;
   const due = p.stepDeadline && p.kind !== "published" ? frDate(p.stepDeadline) : "";
+  const intro = isRewriteArticle(p.type) && p.kind !== "published" ? introHtml + REWRITE_NOTE_HTML : introHtml;
   return editorialMailHtml({
     heading: `Digicom · ${spaceLabel(p.space)}`,
-    introHtml: due ? `${introHtml}<br><br>Deadline : <strong>à valider au plus tard le ${due}</strong>.` : introHtml,
+    introHtml: due ? `${intro}<br><br>Deadline : <strong>à valider au plus tard le ${due}</strong>.` : intro,
     fields: [
+      ["Type", p.type],
       ["Sujet", p.sujet],
       ["Nom de l'article (H1)", p.h1],
       ["Édition", p.editrice],
@@ -143,13 +146,13 @@ export const Route = createFileRoute("/api/public/notify-article-ready")({
         }
         const recipients = notificationRecipients(payload.kind, allowedTo.length ? allowedTo : defaultTo);
         payload = { ...payload, deadline: notificationDeadline(payload.deadline, payload.kind, recipients) };
-        const subject = isImage ? `Image à ajouter : « ${payload.h1} »` : isRel
+        const subject = rewriteSubject(isImage ? `Image à ajouter : « ${payload.h1} »` : isRel
           ? `Relecture à faire : « ${payload.h1} »`
           : isInt
           ? `À intégrer dans le site : « ${payload.h1} »`
           : isPub
           ? `Article intégré et publié : « ${payload.h1} »`
-          : `Article prêt à rédiger : « ${payload.h1} »`;
+          : `Article prêt à rédiger : « ${payload.h1} »`, isPub ? undefined : payload.type);
         const text = isPub ? [
           `Bonjour ${DIGICOM_TEAM_NAME},`,
           "",
@@ -211,6 +214,10 @@ export const Route = createFileRoute("/api/public/notify-article-ready")({
         const textWithDeadline = stepDue
           ? text.replace(/\r\n(?=Nom de l'article \(H1\)|Sujet :)/, `\r\nDeadline : à valider au plus tard le ${stepDue}.\r\n\r\n`)
           : text;
+        // Réécriture : la consigne d'attention se lit juste après « Bonjour ».
+        const textContent = isRewriteArticle(payload.type) && !isPub
+          ? textWithDeadline.replace("\r\n\r\n", `\r\n\r\n${REWRITE_NOTE_TEXT}\r\n\r\n`)
+          : textWithDeadline;
         const subjectWithDeadline = stepDue ? `${subject} · avant le ${stepDue}` : subject;
         const res = await fetch(`${GATEWAY_URL}/smtp/email`, {
           method: "POST",
@@ -223,7 +230,7 @@ export const Route = createFileRoute("/api/public/notify-article-ready")({
             sender: SENDER,
             ...brevoRecipients(recipients, [CC_EMAIL]),
             subject: subjectWithDeadline,
-            textContent: signText(textWithDeadline),
+            textContent: signText(textContent),
             htmlContent: signHtml(buildHtml(payload)),
           }),
         });
