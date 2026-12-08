@@ -657,6 +657,12 @@ button{ font-family: inherit; cursor:pointer; }
 .slot-remove:hover{ border-color:var(--ink); }
 .attach-image-label.slot-locked{ cursor: default; }
 .slot-note{ font-size:0.75rem; color:#92400e; background:#fef3c7; border-radius:6px; padding:4px 8px; max-width:100%; text-align:left; white-space:pre-wrap; }
+.existing-image{ display:flex; flex-wrap:wrap; align-items:center; gap:8px; margin:0 0 12px; padding:12px 14px; border:1.5px dashed var(--line); border-radius:8px; background:var(--card); }
+.existing-image .existing-image-title{ flex-basis:100%; font-weight:600; }
+.existing-image .existing-image-title small{ font-weight:400; color:var(--ink-60); }
+.existing-image input{ flex:1 1 260px; min-width:0; }
+.existing-image-notice{ display:flex; flex-wrap:wrap; align-items:center; gap:6px 10px; margin:0 0 12px; padding:10px 14px; border:1.5px solid var(--lgreen); border-radius:8px; background:#fff; }
+.existing-image-notice a{ word-break:break-all; }
 .review-images{ display:grid; grid-template-columns:repeat(auto-fit, minmax(260px, 1fr)); gap:16px; margin:4px 0 14px; }
 .review-image{ display:flex; flex-direction:column; gap:8px; margin:0; padding:12px; border:1.5px solid var(--line); border-radius:10px; background:#fff; }
 .review-image-head{ display:flex; align-items:baseline; justify-content:space-between; gap:8px; }
@@ -1797,7 +1803,7 @@ function renderArticleCard(article){
         <span class="status-icon">${iconContent}</span>
         <div class="label">${escapeHtml(cfg.label)}</div>
         <div class="assignee">${escapeHtml(teamAlias(step.assignee)) || '—'}</div>
-        <div class="date">${step.status === 'done' ? fmtDate(step.date) || '' : ''}</div>
+        <div class="date">${step.status === 'done' ? fmtDate(step.date) || '' : ''}${step.status === 'done' && step.existingImage ? '<br>Image existante' : ''}</div>
         ${step.deadline && (step.status === 'pending' || (step.key === 'integration' && !PLANETE)) ? `<span class="step-deadline ${step.status === 'pending' ? stepDeadlineClass(step.deadline) : ''}" title="Deadline de l'étape">⏰ ${escapeHtml(fmtDate(step.deadline))}</span>` : ''}
         ${canRemind ? `<button class="btn reminder-btn" data-action="remind-step" data-article-id="${escapeAttr(article.id)}" data-step-key="${escapeAttr(step.key)}" title="Envoyer un rappel — ${escapeAttr(cfg.label)}" aria-label="Envoyer un rappel — ${escapeAttr(cfg.label)}">${REMINDER_ICON}</button>` : ''}
       </div>`;
@@ -1862,8 +1868,9 @@ function renderArticleCard(article){
         </div>
         <div class="attachments-block">
           <label class="attachments-label">${step.key === 'integration' && !PLANETE && !EditorialPipeline.isRewrite(article, SPACE) ? 'Images validées (étape Image)' : 'Pièces jointes'}</label>
-          ${isImageStep(step.key) ? renderImageSlots(article, step) : ''}
-          ${step.key === 'relecture' ? renderReviewImages(article) : ''}
+          ${isImageStep(step.key) ? (step.existingImage ? existingImageNotice(article) : renderImageSlots(article, step) + (isDone ? '' : renderExistingImageOption(article, step))) : ''}
+          ${step.key === 'relecture' ? existingImageNotice(article) + renderReviewImages(article) : ''}
+          ${step.key === 'integration' && !PLANETE ? existingImageNotice(article) : ''}
           <div class="attachments-list">${renderAttachments(article.id, isImageStep(step.key) ? Object.assign({}, step, { attachments: (step.attachments || []).filter(a => !(imageFormat(a) && (step.attachments || []).find(x => imageFormat(x) === imageFormat(a)) === a)) }) : step)}${step.key === 'integration' ? renderImagesReadonly(article, step.key) : ''}</div>
           <div class="attachments-add">
             <input type="text" class="attach-input" data-article-id="${article.id}" data-step-key="${step.key}" placeholder="Coller un lien ou écrire une note, puis Entrée">
@@ -1964,6 +1971,29 @@ function renderImageSlots(article, step){
         : `<span class="slot-empty">Pas encore d'image</span>`}
       </div>`;
   }).join('')}</div>`;
+}
+
+/* Réécriture : l'article garde l'image déjà en ligne. L'étape Image est validée sans nouvelle image
+   (step.existingImage = { link, by, at }), le lien de l'image actuelle est facultatif. */
+function renderExistingImageOption(article, step){
+  return `
+    <div class="existing-image">
+      <span class="existing-image-title">🖼️ Réécriture : l'image existe déjà ? <small>Pas besoin d'en ajouter une nouvelle : l'étape est validée et la Relecture est prévenue.</small></span>
+      <input type="text" class="existing-image-link" placeholder="Lien de l'image actuelle (facultatif)" aria-label="Lien de l'image actuelle (facultatif)">
+      <button type="button" class="btn" data-action="existing-image" data-article-id="${escapeAttr(article.id)}" data-step-key="${escapeAttr(step.key)}">Garder l'image existante</button>
+    </div>`;
+}
+function existingImageNotice(article){
+  const img = (article.steps || []).find(s => s.key === 'image');
+  const ex = img && img.existingImage;
+  if(!ex) return '';
+  const href = ex.link ? normalizeUrl(ex.link) : '';
+  return `
+    <div class="existing-image-notice">
+      <strong>🖼️ Image existante conservée</strong>
+      <span>Réécriture : l'article garde son image actuelle, aucune nouvelle image.</span>
+      ${href ? `<a href="${escapeAttr(href)}" target="_blank" rel="noopener noreferrer">Voir l'image actuelle ↗</a>` : ''}
+    </div>`;
 }
 
 function renderAttachments(articleId, step){
@@ -2356,6 +2386,24 @@ document.getElementById('articlesContainer').addEventListener('click', async (e)
     return;
   }
 
+  const existingBtn = e.target.closest('[data-action="existing-image"]');
+  if(existingBtn){
+    if(e.detail > 1 || validating || Date.now() < validateCooldownUntil) return;
+    const article = getArticle(existingBtn.dataset.articleId);
+    const step = article && article.steps.find(s => s.key === existingBtn.dataset.stepKey);
+    if(!step || step.status === 'done') return;
+    const box = existingBtn.closest('.existing-image');
+    const linkInput = box && box.querySelector('.existing-image-link');
+    const link = ((linkInput && linkInput.value) || '').trim().slice(0, 1000);
+    step.existingImage = { link: link ? normalizeUrl(link) : '', by: currentUserName(), at: new Date().toISOString() };
+    validating = true;
+    try{ await validateStepClick(existingBtn); }
+    finally{ validating = false; validateCooldownUntil = Date.now() + 1200; }
+    // Validation refusée (étapes précédentes en attente) : on n'enregistre pas le choix.
+    if(step.status !== 'done'){ delete step.existingImage; renderArticles(); }
+    return;
+  }
+
   const validateBtn = e.target.closest('[data-action="validate-step"]');
   if(validateBtn){
     /* After a validation, the next step's « Marquer validée » appears under the cursor:
@@ -2427,6 +2475,7 @@ document.getElementById('articlesContainer').addEventListener('click', async (e)
     const article = getArticle(id);
     const step = article.steps.find(s => s.key === key);
     step.status = 'pending';
+    delete step.existingImage;
     await saveArticle(article);
     renderArticles();
     return;
