@@ -630,6 +630,9 @@ button{ font-family: inherit; cursor:pointer; }
 .crop-box{ width:min(980px, 100%); background:var(--card); color:var(--ink); border-radius:14px; padding:20px; box-shadow:0 20px 60px rgba(0,0,0,.35); }
 .crop-box h3{ margin:0 0 4px; font-size:1.1rem; }
 .crop-hint{ margin:0 0 14px; font-size:0.85rem; color:var(--ink-60); }
+.crop-name{ display:grid; gap:6px; margin:0 0 14px; font-size:0.85rem; }
+.crop-name input{ width:100%; box-sizing:border-box; padding:9px; border:1px solid var(--ink-20); border-radius:6px; background:var(--card); color:var(--ink); }
+.crop-name-preview{ overflow-wrap:anywhere; color:var(--ink-60); }
 .crop-formats{ display:grid; grid-template-columns:repeat(2, minmax(0, 1fr)); gap:16px; }
 @media (max-width:720px){ .crop-formats{ grid-template-columns:1fr; } }
 .crop-format{ display:flex; flex-direction:column; gap:10px; padding:12px; border:1.5px solid var(--line); border-radius:10px; min-width:0; }
@@ -1951,7 +1954,7 @@ function renderImageSlots(article, step){
     <label class="attach-image-label crop-drop" data-article-id="${article.id}" data-step-key="${step.key}" data-crop="1" title="Déposer une seule image : elle est recadrée dans les deux formats">
       <span class="attach-image-copy">
         <span>✂️ Une seule image pour les deux formats</span>
-        <small>Glisser l'image ici ou cliquer : elle est redimensionnée en ${IMAGE_FORMATS.map(f => f.label).join(' et ')} (WebP), tu choisis le cadrage avec un curseur${anyFilled && canModerate() ? ' (remplace les images actuelles)' : ''}.</small>
+        <small>Glisser l'image ici ou cliquer : elle est redimensionnée en ${IMAGE_FORMATS.map(f => f.label).join(' et ')} (WebP) et renommée pour le SEO, avec des tirets entre les mots. Tu choisis le cadrage avec un curseur${anyFilled && canModerate() ? ' (remplace les images actuelles)' : ''}.</small>
       </span>
       <input type="file" accept="image/*" class="attach-file-input" data-article-id="${article.id}" data-step-key="${step.key}" aria-label="Une seule image pour les deux formats">
     </label>`;
@@ -2648,8 +2651,24 @@ function cropRect(srcW, srcH, outW, outH, pos){
   return { x: 0, y: (srcH - h) * p, w: srcW, h, axis: srcH - h >= 1 ? 'y' : '' };
 }
 function croppedName(fileName, key, ext){
-  const base = String(fileName || 'image').replace(/\.[^./\\]+$/, '').replace(/[-_ ]*\d{3,4}\s*[x×*]\s*\d{3,4}$/i, '') || 'image';
+  const base = imageNameBase(fileName) || 'image';
   return base + '-' + key + ext;
+}
+function imageNameBase(value){
+  return String(value || '').replace(/\.(?:png|jpe?g|webp|avif|gif|svg|bmp|tiff?)$/i, '')
+    .replace(/[-_ ]*\d{3,4}\s*[x×*]\s*\d{3,4}$/i, '')
+    .replace(/œ/g, 'oe').replace(/Œ/g, 'oe').replace(/æ/gi, 'ae')
+    .normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase()
+    .replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '')
+    .slice(0, 100).replace(/-+$/g, '');
+}
+function imageNameSuggestion(fileName, articleTitle){
+  const base = imageNameBase(fileName);
+  // Les noms d'appareil, captures et identifiants ne décrivent pas le visuel : reprendre le sujet.
+  const generic = /^(?:image|img|photo|dsc|dscn|pxl|scan|capture|screenshot|visuel)(?:-?\d.*)?$/.test(base)
+    || /^(?:capture-d-ecran|screenshot)-/.test(base)
+    || /^[a-f0-9-]{20,}$/.test(base) || /^\d+$/.test(base);
+  return (!generic && base) || imageNameBase(articleTitle) || 'image';
 }
 async function renderCrop(img, key, pos){
   const size = formatSize(key);
@@ -2700,6 +2719,11 @@ async function openImageCropper(article, step, file){
     <div class="crop-box" role="dialog" aria-modal="true" aria-labelledby="cropTitle">
       <h3 id="cropTitle">Recadrer l'image ${targets.length > 1 ? 'dans les deux formats' : 'en ' + targets[0].label}</h3>
       <p class="crop-hint">Image d'origine : ${W} × ${H}. Déplace le curseur (ou fais glisser l'image) pour choisir la partie gardée dans chaque format.</p>
+      <label class="crop-name">Description de l'image pour le nom SEO
+        <input type="text" class="crop-name-input" maxlength="200" value="${escapeAttr(imageNameSuggestion(file.name, article.title || article.subject))}" aria-label="Description de l'image pour le nom SEO">
+        <small>Nom proposé à partir du fichier, ou du titre de l'article si le nom est générique. Ajuste-le pour décrire ce que montre l'image. Minuscules, sans accents, avec des tirets : c'est automatique.</small>
+        <small class="crop-name-preview" aria-live="polite"></small>
+      </label>
       <div class="crop-formats">${targets.map(f => {
         const size = formatSize(f.key);
         const r = cropRect(W, H, size.w, size.h, 0.5);
@@ -2727,6 +2751,14 @@ async function openImageCropper(article, step, file){
       </div>
     </div>`;
   document.body.appendChild(overlay);
+  const nameInput = overlay.querySelector('.crop-name-input');
+  const namePreview = overlay.querySelector('.crop-name-preview');
+  function updateNamePreview(){
+    namePreview.textContent = targets.map(f => croppedName(nameInput.value, f.key, '.webp')).join(' · ') + ' (JPEG si WebP indisponible)';
+    overlay.querySelector('.crop-save').disabled = !imageNameBase(nameInput.value);
+  }
+  nameInput.addEventListener('input', updateNamePreview);
+  updateNamePreview();
   const linked = () => overlay.querySelector('.crop-link-input').checked;
   function paint(key){
     const size = formatSize(key);
@@ -2784,14 +2816,16 @@ async function openImageCropper(article, step, file){
   const save = overlay.querySelector('.crop-save');
   save.focus();
   save.addEventListener('click', async () => {
+    if(!imageNameBase(nameInput.value)) return;
     save.disabled = true;
+    nameInput.disabled = true;
     save.textContent = 'Enregistrement…';
     try{
       const images = [];
       for(const f of targets){
         const blob = await renderCrop(img, f.key, pos[f.key]);
         const ext = blob.type === 'image/webp' ? '.webp' : '.jpg';
-        const out = new File([blob], croppedName(file.name, f.key, ext), { type: blob.type, lastModified: Date.now() });
+        const out = new File([blob], croppedName(nameInput.value, f.key, ext), { type: blob.type, lastModified: Date.now() });
         const path = await uploadImage(article.id, out);
         images.push({ id: uid(), type: 'image', path, name: out.name, format: f.key });
       }
@@ -2803,6 +2837,7 @@ async function openImageCropper(article, step, file){
       console.error('Erreur de recadrage', err);
       alert("Impossible d'enregistrer les images recadrées.");
       save.disabled = false;
+      nameInput.disabled = false;
       save.textContent = saveLabel;
     }
   });
