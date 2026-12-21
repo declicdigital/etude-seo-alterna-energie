@@ -18,11 +18,10 @@ export const faqNeedsCategory = (channel: string | undefined) => channel !== "Si
 
 /**
  * Comptes qui, en plus des administrateurs (Geoffrey), valident les demandes FAQ et en
- * renseignent les liens : Matthieu et Marick. Même liste dans le garde-fou SQL
+ * renseignent les liens : Marick. Même liste dans le garde-fou SQL
  * `can_validate_faq` (migration 0013).
  */
 export const FAQ_VALIDATOR_EMAILS = [
-  "matthieu.roux@alterna-energie.fr",
   "marick.navarro@soregies.fr",
   "marick.navarro.ext@soregies.fr",
 ];
@@ -36,9 +35,9 @@ export function canValidateFaqRequests(
 
 /**
  * Comptes qui, en plus des administrateurs (Geoffrey), suppriment les commentaires et pièces
- * jointes de n'importe qui : Matthieu. Même règle côté base (`can_moderate_faq`, migration 0017).
+ * jointes de n'importe qui. Même règle côté base (`can_moderate_faq`).
  */
-export const FAQ_MODERATOR_EMAILS = ["matthieu.roux@alterna-energie.fr"];
+export const FAQ_MODERATOR_EMAILS: string[] = [];
 
 export function canModerateFaq(isAdmin: boolean, email: string | null | undefined): boolean {
   return isAdmin || FAQ_MODERATOR_EMAILS.includes((email ?? "").trim().toLowerCase());

@@ -1,3 +1,4 @@
+- [ ] Retour du pilotage à Geoffrey : droits admin, mails/copies, responsables et réglages ; Matthieu garde ses rubriques sans droits spéciaux.
 - [x] « Autre » ajouté aux rédacteurs (Rédaction/Édition) dans Blog, Stratégie PAC et Parlons Planète : étiquette seule, sans adresse mail ni rappel ; sélecteur et cases vérifiés à l'écran, 211 tests réussis.
 - [x] Aliénor ajoutée dans les rubriques et les accès : soregies.ai intégré avec sa connexion indépendante et ouverture en onglet ; affichage connecté vérifié sur ordinateur et téléphone, rechargement testé, 27 tests réussis. Connexion complète à Aliénor non vérifiée faute de session sur ce service.
 - [x] Lien de demande d’accès à copier sans destinataire prérempli ; formulaire public ouvert directement, choix des rubriques avant validation ; copie et sélection vérifiées, 6 tests réussis. Aucun compte existant approuvé pour le test ; validation réelle d’une nouvelle demande reste à exercer.

@@ -19,8 +19,8 @@ describe("canEditBenchmark", () => {
     expect(canEditBenchmark(false, GEOFFREY_EMAIL)).toBe(false);
   });
 
-  it("autorise Matthieu administrateur", () => {
-    expect(canEditBenchmark(true, "matthieu.roux@alterna-energie.fr")).toBe(true);
+  it("refuse Matthieu même administrateur", () => {
+    expect(canEditBenchmark(true, "matthieu.roux@alterna-energie.fr")).toBe(false);
   });
 
   it("autorise Charlotte avec un compte approuvé, même sans rôle admin", () => {

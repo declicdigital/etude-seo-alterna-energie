@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   canDeleteFaqItem,
   canModerateFaq,
+  canValidateFaqRequests,
   faqCategories,
   faqStatus,
   matchFaqCategory,
@@ -9,10 +10,15 @@ import {
 } from "./faq";
 
 describe("FAQ : modération et statuts", () => {
-  it("Geoffrey (admin) et Matthieu modèrent, pas Marick", () => {
+  it("Geoffrey admin modère, pas Matthieu ni Marick", () => {
     expect(canModerateFaq(true, "geoffrey.delabarre@alterna-energie.fr")).toBe(true);
-    expect(canModerateFaq(false, "Matthieu.Roux@alterna-energie.fr")).toBe(true);
+    expect(canModerateFaq(false, "Matthieu.Roux@alterna-energie.fr")).toBe(false);
     expect(canModerateFaq(false, "marick.navarro@soregies.fr")).toBe(false);
+  });
+  it("Matthieu ne valide plus les FAQ, Marick garde ce droit", () => {
+    expect(canValidateFaqRequests(false, "matthieu.roux@alterna-energie.fr")).toBe(false);
+    expect(canValidateFaqRequests(true, "geoffrey.delabarre@alterna-energie.fr")).toBe(true);
+    expect(canValidateFaqRequests(false, "marick.navarro.ext@soregies.fr")).toBe(true);
   });
   it("chacun supprime ses propres commentaires, les modérateurs tous", () => {
     expect(

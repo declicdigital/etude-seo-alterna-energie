@@ -1223,10 +1223,10 @@ function isImageStep(key){ return key === 'image'; }
 
 const DEFAULT_CONFIG = PLANETE ? [
   { key:'redaction', label:'Rédaction', assignee:'', options:['Aurorae','Autre'], skippable:false },
-  { key:'integration', label:'Intégration', assignee:'Matthieu', skippable:false }
+  { key:'integration', label:'Intégration', assignee:'Geoffrey', skippable:false }
 ] : [
   { key:'redaction', label:'Rédaction', assignee:'', options:['Aurorae','Marina','Autre'], skippable:false },
-  { key:'image', label:'Image', assignee:'Matthieu', skippable:false },
+  { key:'image', label:'Image', assignee:'Geoffrey', skippable:false },
   { key:'relecture', label:'Relecture', assignee:'Service Communication', skippable:false },
   { key:'integration', label:'Intégration', assignee:'Marick', skippable:false }
 ];
@@ -1244,9 +1244,9 @@ function normalizeConfig(){
   // Adresses mail par défaut des responsables (modifiables dans les réglages).
   const DEFAULT_EMAILS = {
     redaction: { 'Aurorae': 'caroline@aurorae-editorial.com, elodie@aurorae-editorial.com', 'Marina': 'contact@marinatravert.com' },
-    image: { Matthieu: 'matthieu.roux@alterna-energie.fr', Geoffrey: 'matthieu.roux@alterna-energie.fr' },
+    image: { Geoffrey: 'geoffrey.delabarre@alterna-energie.fr' },
     relecture: { 'Service Communication': 'fannie.laurendin@soregies.fr, coraline.prono@soregies.fr' },
-    integration: PLANETE ? { Matthieu: 'matthieu.roux@alterna-energie.fr', Geoffrey: 'matthieu.roux@alterna-energie.fr' } : { 'Marick': 'marick.navarro.ext@soregies.fr' },
+    integration: PLANETE ? { Geoffrey: 'geoffrey.delabarre@alterna-energie.fr' } : { 'Marick': 'marick.navarro.ext@soregies.fr' },
   };
   for(const c of config){
     if(DEFAULT_EMAILS[c.key] && !c.emails){ c.emails = { ...DEFAULT_EMAILS[c.key] }; changed = true; }
@@ -1277,9 +1277,8 @@ let articles = [];
 let openPanels = {};
 let confirmingDelete = null;
 let canRemind = false;
-/* Supprimer une image, une pièce jointe ou un message : seulement l'équipe Digicom (Geoffrey via
-   canRemind, et Matthieu). Même règle côté base (migration 0020). */
-const MODERATOR_EMAILS = ['matthieu.roux@alterna-energie.fr'];
+/* Modération réservée au pilote admin, vérifiée également côté base. */
+const MODERATOR_EMAILS = [];
 function canModerate(){ return canRemind || MODERATOR_EMAILS.includes(currentUserEmail().toLowerCase()); }
 const reminderRequests = new Map();
 const REMINDER_ICON = '<svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2" stroke="currentColor" stroke-width="1.8"/><path d="m3 6 9 7 9-7" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></svg>';
@@ -2925,7 +2924,7 @@ async function loadTodos(){
 async function saveTodos(){
   try{ await storage.set('todo-redaction', JSON.stringify(todos), false); showSaved(); }catch(e){ console.error(e); }
 }
-const TODO_EDITORS = ['contact@marinatravert.com','elodie@aurorae-editorial.com','caroline@aurorae-editorial.com','geoffrey.delabarre@alterna-energie.fr','geoffrey.delabarre@gmail.com','matthieu.roux@alterna-energie.fr'];
+const TODO_EDITORS = ['contact@marinatravert.com','elodie@aurorae-editorial.com','caroline@aurorae-editorial.com','geoffrey.delabarre@alterna-energie.fr','geoffrey.delabarre@gmail.com'];
 function canEditTodo(){ return TODO_EDITORS.includes((currentUserEmail()||'').trim().toLowerCase()); }
 let validating = false, validateCooldownUntil = 0;
 function stepDeadlineClass(deadline){

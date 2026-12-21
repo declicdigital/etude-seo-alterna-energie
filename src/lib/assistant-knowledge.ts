@@ -1153,11 +1153,11 @@ export function splitNoAnswer(raw: string): { text: string; unanswered: boolean 
 export const TEAM_ROLES: Record<string, { name: string; role: string }> = {
   "geoffrey.delabarre@alterna-energie.fr": {
     name: "Geoffrey",
-    role: "service Communication d'Alterna Énergie, administrateur de Digicom (le pilotage est passé à Matthieu)",
+    role: "pilote et administrateur de Digicom (étape Image, intégration Parlons Planète, validation des FAQ, saisie du Benchmark, deadlines et rappels, newsletters)",
   },
   "geoffrey.delabarre@gmail.com": {
     name: "Geoffrey",
-    role: "administrateur de Digicom (le pilotage est passé à Matthieu)",
+    role: "pilote et administrateur de Digicom",
   },
   "caroline@aurorae-editorial.com": { name: "Caroline", role: "rédactrice (Aurorae)" },
   "elodie@aurorae-editorial.com": { name: "Elodie", role: "rédactrice (Aurorae)" },
@@ -1180,7 +1180,7 @@ export const TEAM_ROLES: Record<string, { name: string; role: string }> = {
   },
   "matthieu.roux@alterna-energie.fr": {
     name: "Matthieu",
-    role: "service Communication d'Alterna Énergie, pilote et administrateur de Digicom (étape Image, intégration Parlons Planète, validation des FAQ, saisie du Benchmark, deadlines et rappels, newsletters)",
+    role: "Service Communication, utilisateur de Digicom avec ses rubriques autorisées, sans droits de pilotage ni d'administration",
   },
 };
 

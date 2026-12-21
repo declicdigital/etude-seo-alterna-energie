@@ -183,6 +183,13 @@
       "when": 1795704513731,
       "tag": "0025_lock_editorial_backup_20261126",
       "breakpoints": true
+    },
+    {
+      "idx": 26,
+      "version": "7",
+      "when": 1797844106253,
+      "tag": "0026_restore_geoffrey_pilot",
+      "breakpoints": true
     }
   ]
 }

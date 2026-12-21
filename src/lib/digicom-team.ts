@@ -1,16 +1,15 @@
 /**
  * Équipe Digicom : pilotes (droits réservés) et destinataire unique des mails « équipe ».
- * Geoffrey reste pilote/admin mais ne reçoit plus AUCUN mail : ses adresses sont
- * redirigées vers DIGICOM_TEAM_EMAIL au moment de l'envoi (`routeMailRecipients`).
+ * Geoffrey est le seul pilote. Matthieu conserve ses accès ordinaires ; les anciennes
+ * copies de pilotage sont redirigées vers Geoffrey, pas ses mails personnels.
  */
 export const PILOT_EMAILS = [
   "geoffrey.delabarre@alterna-energie.fr",
-  "matthieu.roux@alterna-energie.fr",
 ] as const;
-export const DIGICOM_TEAM_EMAIL = "matthieu.roux@alterna-energie.fr";
-export const DIGICOM_TEAM_NAME = "Matthieu";
+export const DIGICOM_TEAM_EMAIL = "geoffrey.delabarre@alterna-energie.fr";
+export const DIGICOM_TEAM_NAME = "Geoffrey";
 /** Adresses qui ne doivent plus jamais recevoir de mail de l'app. */
-export const NO_MAIL_EMAILS = ["geoffrey.delabarre@alterna-energie.fr", "geoffrey.delabarre@gmail.com"] as const;
+export const NO_MAIL_EMAILS: readonly string[] = [];
 /** Comptes approuvés (non admin) autorisés à modifier le Benchmark. */
 export const BENCHMARK_EDITOR_EMAILS = ["charlotte.places@alterna-energie.fr"] as const;
 
@@ -21,9 +20,9 @@ export function isPilotEmail(email: string | null | undefined): boolean {
 export function isPilot(isAdmin: boolean, email: string | null | undefined): boolean {
   return isAdmin && isPilotEmail(email);
 }
-/** « Geoffrey » (ancien assignee) est un alias de l'équipe Digicom pour le routage. */
+/** Les anciens responsables de pilotage désignent l'équipe Digicom actuelle. */
 export function teamAssignee(name: string): string {
-  return name.trim().toLowerCase() === "geoffrey" ? DIGICOM_TEAM_NAME : name;
+  return ["geoffrey", "matthieu"].includes(name.trim().toLowerCase()) ? DIGICOM_TEAM_NAME : name;
 }
 /** Remplace les adresses bloquées par l'équipe Digicom, dédoublonne, retire les CC déjà en « to ». */
 export function routeMailRecipients(to: readonly string[], cc: readonly string[] = []): { to: string[]; cc: string[] } {
@@ -36,7 +35,7 @@ export function routeMailRecipients(to: readonly string[], cc: readonly string[]
     return true;
   });
   const t = uniq(to);
-  return { to: t, cc: uniq(cc) };
+  return { to: t, cc: uniq(cc.map(e => norm(e) === "matthieu.roux@alterna-energie.fr" ? DIGICOM_TEAM_EMAIL : e)) };
 }
 /** Champs Brevo `to` / `cc` déjà routés. */
 export function brevoRecipients(to: readonly string[], cc: readonly string[] = []) {

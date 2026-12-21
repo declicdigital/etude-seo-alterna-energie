@@ -7,6 +7,5 @@
 export const PLANNING_SHEET = "PLANNING INTEGRE";
 export const PLANNING_EDITOR_EMAILS = [
   "manon.babin@soregies.fr",
-  "matthieu.roux@alterna-energie.fr",
   "sandrine.delval@soregies.fr",
 ];

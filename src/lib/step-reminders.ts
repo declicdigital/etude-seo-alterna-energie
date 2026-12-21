@@ -49,7 +49,7 @@ export function buildStepReminder(
   const assignee = step.assignee?.trim() || cfg.assignee?.trim() || (input.stepKey === "brief" || (planete && input.stepKey === "integration") ? DIGICOM_TEAM_NAME : "");
   // « Autre » n'est qu'une étiquette : elle ne désigne personne de précis, donc aucun rappel ne peut partir.
   if (assignee === "Autre") throw new Error("« Autre » ne désigne personne de précis : choisis un rédacteur nommé pour envoyer un rappel.");
-  const raw = (assignee.toLowerCase() === "geoffrey" ? DIGICOM_TEAM_EMAIL : "") || cfg.emails?.[assignee] || defaults[input.stepKey]?.[assignee] || "";
+  const raw = (["geoffrey", "matthieu"].includes(assignee.toLowerCase()) && (input.stepKey === "brief" || input.stepKey === "image" || (planete && input.stepKey === "integration")) ? DIGICOM_TEAM_EMAIL : "") || cfg.emails?.[assignee] || defaults[input.stepKey]?.[assignee] || "";
   const configured = raw.split(/[,;\s]+/).filter(Boolean);
   const matched = users.filter(u => u.full_name?.trim().toLowerCase() === assignee.toLowerCase()).map(u => u.email);
   const kind = input.stepKey === "image" ? "image" : review ? "relecture" : undefined;
