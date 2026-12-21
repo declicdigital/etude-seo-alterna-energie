@@ -27,6 +27,12 @@ describe('Blog integration cadence', () => {
     expect(rows.map(a => a.steps[0].deadline)).toEqual(['2026-11-30','2026-11-23','2026-11-16',undefined]);
     expect(pipeline.scheduleIntegration(rows,'','2026-11-18')).toEqual([]);
   });
+  it('gives weekly slots to new articles only, never to rewrites', () => {
+    const rewrite = (id: string, extra = {}) => ({...article(id,undefined,'Particulier'),type:'Réécriture',...extra});
+    const rows: any[] = [article('a',undefined,'Particulier'),rewrite('r1'),{...article('b',undefined,'Particulier'),type:'Création'},rewrite('r2',{_scheduleSpace:'strategie',dest:'Blog'}),{id:'oldNew',audience:'Particulier',steps:[{key:'integration',status:'done',date:'2026-11-16'}]},{...rewrite('oldRewrite'),steps:[{key:'integration',status:'done',date:'2026-11-23'}]}];
+    pipeline.scheduleIntegration(rows,'','2026-11-17');
+    expect(rows.slice(0,4).map(a => a.steps[0].deadline)).toEqual(['2026-11-23',undefined,'2026-11-30',undefined]);
+  });
   it('keeps PAC Editorial outside the Blog cadence and retains its review deadline rule', () => {
     const editorial: any = {id:'edito',dest:'Éditorial',audience:'Particulier',steps:[{key:'relecture',status:'done',date:'2026-11-17'},{key:'integration',status:'pending'}]};
     expect(pipeline.scheduleIntegration([editorial],'strategie','2026-11-17')).toEqual([]);

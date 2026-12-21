@@ -258,7 +258,7 @@ const BLOG_FLOWS: Flow[] = [
         title: "5 · Intégration",
         who: "Marick",
         color: C.integ,
-        items: ["Intégrer sur le site", "Un lundi toutes les deux semaines", "Lundi férié : prochain jour ouvré", "Deadline de Marick toujours visible", "Lien publié obligatoire", "Valider"],
+        items: ["Intégrer sur le site", "Un lundi toutes les deux semaines", "Réécritures : pas de deadline auto", "Lundi férié : prochain jour ouvré", "Deadline de Marick toujours visible", "Lien publié obligatoire", "Valider"],
         mail: "Mail → équipe Digicom",
       },
     ],
@@ -752,7 +752,7 @@ export function GuideView({
             <div>
               • Relecture : 3 jours ouvrés après l'Image. Intégration de Marick : un lundi toutes les deux
               semaines pour Pro ; un lundi par semaine dans le calendrier commun Particulier + PAC Blog.
-              PAC Éditorial reste hors calendrier Blog. Les créneaux partent des dernières publications ;
+              PAC Éditorial et les réécritures restent hors calendrier : seules les créations reçoivent un créneau. Les créneaux partent des dernières publications ;
               lundi férié reporté au prochain jour ouvré, sans décaler les suivants. Deadline visible dans
               la carte, le mail d'intégration et le rappel du jour J.
             </div>

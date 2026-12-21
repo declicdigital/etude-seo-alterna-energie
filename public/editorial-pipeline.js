@@ -156,7 +156,8 @@
       const weeks = audience === 'Professionnel' ? 2 : 1;
       const group = articles.filter(a => {
         const origin = a._scheduleSpace ?? space;
-        return (!origin || (origin === 'strategie' && a.dest === 'Blog')) && (origin === 'strategie' ? audience === 'Particulier' : a.audience === audience) && Array.isArray(a.steps);
+        // Rewrites never take a calendar slot nor count as the last publication (user rule, Dec. 2026).
+        return a.type !== 'Réécriture' && (!origin || (origin === 'strategie' && a.dest === 'Blog')) && (origin === 'strategie' ? audience === 'Particulier' : a.audience === audience) && Array.isArray(a.steps);
       });
       const queue = group.filter(a => integration(a)?.status === 'pending' && !a.blogRowId)
         .sort((a,b) => (integration(a).deadline || '9999').localeCompare(integration(b).deadline || '9999') || (a.createdAt || '').localeCompare(b.createdAt || '') || a.id.localeCompare(b.id));
