@@ -38,6 +38,15 @@ describe("Parlons Planète", () => {
       "integration",
     ]);
   });
+  it("overrides legacy pilot email mappings without losing other responsible addresses", () => {
+    const cfg = pipeline.normalizeConfig([{ key: "integration", assignee: "Matthieu", emails: {
+      Geoffrey: "matthieu.roux@alterna-energie.fr", Matthieu: "matthieu.roux@alterna-energie.fr", Expert: "expert@example.org",
+    } }], "planete");
+    expect(cfg[1].assignee).toBe("Geoffrey");
+    expect(cfg[1].emails.Geoffrey).toBe("geoffrey.delabarre@alterna-energie.fr");
+    expect(cfg[1].emails.Matthieu).toBe("geoffrey.delabarre@alterna-energie.fr");
+    expect(cfg[1].emails.Expert).toBe("expert@example.org");
+  });
 
   it("drops any image or review step from existing articles", () => {
     const article = {

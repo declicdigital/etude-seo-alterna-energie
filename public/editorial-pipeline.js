@@ -15,7 +15,7 @@
     const int = config.find(c => c.key === 'integration') || { key:'integration', label:'Intégration', skippable:false };
     return [
       { ...red, options: withOther(Array.isArray(red.options) && red.options.length ? red.options : ['Aurorae']) },
-      { ...int, assignee:'Geoffrey', options:[], emails:{ Geoffrey:'geoffrey.delabarre@alterna-energie.fr', ...(int.emails || {}) } },
+      { ...int, assignee:'Geoffrey', options:[], emails:{ ...(int.emails || {}), Geoffrey:'geoffrey.delabarre@alterna-energie.fr', Matthieu:'geoffrey.delabarre@alterna-energie.fr' } },
     ];
   }
   function normalizeConfig(config, space) {
